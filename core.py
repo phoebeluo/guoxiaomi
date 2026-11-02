@@ -288,6 +288,53 @@ def delete_session(name):
     return False
 
 
+def _normalize_calls(calls):
+    """把 agent 循环的 `tools` 事件转成 `tool_calls` 表的字段。
+
+    事件结构是 `{"name","args","result"}`，表结构是
+    `{"tool_name","arguments","result","ok","latency_ms"}`——两者刻意不同：
+    事件是给前端看的，表是给回查用的。中间这层映射不放在 db/store.py，
+    因为让存储层认识「agent 的事件协议」会把两层焊死。
+    """
+    out = []
+    for c in calls or []:
+        res = c.get("result")
+        ok = res.get("ok", True) if isinstance(res, dict) else True
+        out.append({
+            "tool_name": c.get("name", ""),
+            "arguments": c.get("args", {}),
+            "result": res if isinstance(res, str) else json.dumps(res, ensure_ascii=False),
+            "ok": bool(ok),
+            "latency_ms": int(c.get("latency_ms", 0) or 0),
+        })
+    return out
+
+
+def save_turn(session_id, user_text, assistant_text, calls=None, usage=None,
+              nickname="果小蜜", character="热情、专业、懂生活、像闺蜜一样贴心",
+              model="", latency_ms=0):
+    """追加一轮问答。db 后端写一个事务；json 后端退回「读旧 + 追加 + 覆盖」。
+
+    这是**唯一**一条会写 `tool_calls` / `llm_usage` 的路径：
+    `save_session` 只认 `messages`，装不下工具调用和 token 用量。
+    """
+    if SESSION_BACKEND == "db":
+        from db import store as db_store
+        return db_store.append_turn(
+            session_id, user_text, assistant_text,
+            tool_calls=_normalize_calls(calls),
+            usage={"model": model, "latency_ms": latency_ms, **(usage or {})} if usage else None,
+            nickname=nickname, character=character,
+        )
+    try:
+        msgs = load_session(session_id)["messages"]
+    except FileNotFoundError:
+        msgs = []
+    msgs += [{"role": "user", "content": user_text},
+             {"role": "assistant", "content": assistant_text}]
+    return save_session(session_id, msgs, nickname, character)
+
+
 # ---------------------------------------------------------------- 遥测
 def append_request_log(record):
     """追加一行请求遥测到 `data/logs/requests.jsonl`。

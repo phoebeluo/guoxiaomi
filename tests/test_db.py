@@ -149,3 +149,56 @@ def test_core_dispatch_to_db(fresh_db, monkeypatch):
     assert core.delete_session(name) is False
     with pytest.raises(FileNotFoundError):
         core.load_session(name)
+
+
+# ------------------------------------------------------------------ 增量落库
+def test_save_turn_writes_tools_and_usage(fresh_db, monkeypatch):
+    """`save_turn` 是唯一会写 tool_calls / llm_usage 的路径，字段映射不能错。
+
+    agent 循环给的字段是 name/args/result，表字段是 tool_name/arguments/...，
+    这层映射一旦写反，接口照样 200，只是库里多一行空记录——所以必须锁死。
+    """
+    monkeypatch.setattr(core, "SESSION_BACKEND", "db")
+    core.save_turn(
+        "s1", "武侯区 80 元运费多少", "需要 8 元",
+        calls=[{"name": "check_delivery", "args": {"district": "武侯区"},
+                "result": {"ok": True, "fee": 8}}],
+        usage={"prompt_tokens": 9505, "completion_tokens": 260},
+        model="qwen3.8-max-0902", latency_ms=2345,
+    )
+    s = db.session_scope()
+    try:
+        tc = s.query(store.ToolCall).one()
+        assert tc.tool_name == "check_delivery"
+        assert json.loads(tc.arguments) == {"district": "武侯区"}
+        assert tc.ok is True
+
+        u = s.query(store.LlmUsage).one()
+        assert (u.model, u.prompt_tokens, u.completion_tokens) == ("qwen3.8-max-0902", 9505, 260)
+        assert u.latency_ms == 2345
+    finally:
+        s.close()
+
+
+def test_save_turn_reads_call_failure(fresh_db, monkeypatch):
+    """工具返回 `ok=False` 要落成 ok=0，不能一律当成功——否则「工具成功率」这个指标是假的。"""
+    monkeypatch.setattr(core, "SESSION_BACKEND", "db")
+    core.save_turn("s1", "查订单", "查不到", calls=[
+        {"name": "query_order_status", "args": {"order_id": "X"},
+         "result": {"ok": False, "error_code": "NOT_FOUND"}},
+    ])
+    s = db.session_scope()
+    try:
+        assert s.query(store.ToolCall).one().ok is False
+    finally:
+        s.close()
+
+
+def test_save_turn_appends_in_json_backend(tmp_path, monkeypatch):
+    """json 后端没有 tool_calls 表，`save_turn` 必须退回「读旧 + 追加」，不能丢历史。"""
+    monkeypatch.setattr(core, "SESSION_BACKEND", "json")
+    monkeypatch.setattr(core, "SESSIONS_DIR", str(tmp_path))
+    core.save_turn("s1", "第一问", "第一答")
+    core.save_turn("s1", "第二问", "第二答")
+    msgs = core.load_session("s1")["messages"]
+    assert [m["content"] for m in msgs] == ["第一问", "第一答", "第二问", "第二答"]

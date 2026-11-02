@@ -175,18 +175,13 @@ def chat():
             elif kind == "usage":
                 usage = payload
 
-        # 落盘：读旧的再追加，避免覆盖掉历史里已有的轮次。
-        # 读-改-写必须整段互斥，否则并发下会丢轮次（后写的覆盖先写的）。
-        with _lock_for(sid):
-            try:
-                msgs = core.load_session(sid)["messages"]
-            except FileNotFoundError:
-                msgs = []
-            msgs += [{"role": "user", "content": message},
-                     {"role": "assistant", "content": answer}]
-            core.save_session(sid, msgs, nickname, character)
-
         elapsed = time.perf_counter() - t0
+        # 落盘：读-改-写必须整段互斥，否则并发下会丢轮次（后写的覆盖先写的）。
+        # db 后端内部是一个事务（消息 + 工具调用 + 用量一起提交），
+        # 但轮次基数仍靠这把锁算，单进程线程模型下才成立。
+        with _lock_for(sid):
+            core.save_turn(sid, message, answer, calls, usage, nickname, character,
+                           model=model_used, latency_ms=int(elapsed * 1000))
         core.append_request_log({
             "ts": datetime.now().isoformat(timespec="seconds"),
             "source": "http", "session": sid, "q": message,
