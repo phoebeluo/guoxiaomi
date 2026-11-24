@@ -80,15 +80,13 @@ class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (
         # 同一会话里轮次不能重复：重试写同一条要报错，而不是悄悄写两遍
+        # 这个唯一索引同时服务 WHERE session_id=? ORDER BY turn_no（最左前缀），
+        # 无需再建 ix_message_session_turn / ix_messages_session_id（冗余）。
         UniqueConstraint("session_id", "turn_no", name="uq_message_turn"),
-        # 读会话时的主查询：WHERE session_id=? ORDER BY turn_no
-        Index("ix_message_session_turn", "session_id", "turn_no"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    session_id: Mapped[int] = mapped_column(
-        ForeignKey("sessions.id", ondelete="CASCADE"), index=True
-    )
+    session_id: Mapped[int] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"))
     turn_no: Mapped[int] = mapped_column(Integer)
     role: Mapped[str] = mapped_column(String(16))  # user / assistant / system
     content: Mapped[str] = mapped_column(Text)
@@ -102,7 +100,6 @@ class Message(Base):
 
 class ToolCall(Base):
     __tablename__ = "tool_calls"
-    __table_args__ = (Index("ix_toolcall_message", "message_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     message_id: Mapped[int] = mapped_column(
@@ -122,12 +119,12 @@ class ToolCall(Base):
 
 class LlmUsage(Base):
     __tablename__ = "llm_usage"
+    # 联合索引 (session_id, created_at) 已覆盖单查 session_id（最左前缀），
+    # 无需再建 ix_llm_usage_session_id（冗余）。
     __table_args__ = (Index("ix_usage_session_created", "session_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    session_id: Mapped[int] = mapped_column(
-        ForeignKey("sessions.id", ondelete="CASCADE"), index=True
-    )
+    session_id: Mapped[int] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"))
     model: Mapped[str] = mapped_column(String(64))
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)

@@ -47,7 +47,7 @@ agent/llm.py            模型降级链：主模型 403/429 时按序探活，�
 rag/prompt.py           系统提示词唯一来源（线上与离线评测 import 同一个常量）
 core.py                 公共层：检索 / 拼 prompt / 调模型 / 会话落盘 / 零命中兜底
 api.py                  Flask 接口：/chat · /chat/stream(SSE) · /sessions · /health
-tests/                  pytest：检索契约 + 拒答 + 工具 + 对话循环 + core + HTTP 接口 + 12 个校验回归（112 项）
+tests/                  pytest：检索契约 + 拒答 + 工具 + 对话循环 + core + HTTP 接口 + 15 个校验回归（127 项）
 tools/                  评测器与 12 个校验器 + 拒答阈值标定
 docs/                   主轨计划 + 逐周过程记录 + 面试问答准备
 ```
@@ -61,7 +61,7 @@ docs/                   主轨计划 + 逐周过程记录 + 面试问答准备
 copy .env.example .env
 :: 填入 DASHSCOPE_API_KEY，模型默认 qwen3.7-plus
 
-:: 2. 单元测试 + 检查回归（98 项，不调用 API）
+:: 2. 单元测试（127 项，不调用 API）
 E:/guoxiaomi/.venv/Scripts/python.exe -m pip install -r requirements-dev.txt
 E:/guoxiaomi/.venv/Scripts/python.exe -m pytest
 
@@ -130,6 +130,7 @@ E:/guoxiaomi/.venv/Scripts/python.exe tools/eval_ood.py
 - 留出集 8 题的复述与金标抽检属本人所有权事项，尚未补完，故暂不引用留出集数字
 - 判据缺陷 J1（「查不到实时数据」误判拒答）/ J2（「不包含」未计入否定）**已于 W8 修复**，回归 19→22 例，4 份历史报告全量重判
 - 外部语料 301 篇只做运行时拼接，不参与冻结，因此 346 篇档指标不复现 45 篇档的历史基线
+- **会话存储支持 SQLite（默认）/ MySQL 双后端**：日常走本地 SQLite（或 JSON），换 MySQL 只需设 `DATABASE_URL` + `SESSION_BACKEND=db`。MySQL 8.0.12 已实跑验证（建表 / 级联 / 事务回滚 / 唯一约束 / EXPLAIN，见 `tools/verify_mysql.py`）。**表述口径：双后端都跑通并验证过，不写"精通 MySQL"**；127 项测试跑在 SQLite，不宣称"MySQL 下全绿"
 
 ---
 

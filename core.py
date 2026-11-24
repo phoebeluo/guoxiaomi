@@ -41,7 +41,7 @@ DOCS_DIR = os.path.join(PROJECT, "data", "docs")
 SESSIONS_DIR = os.path.join(PROJECT, "data", "sessions")
 LOGS_DIR = os.path.join(PROJECT, "data", "logs")
 
-# SESSION_BACKEND: json（默认，JSON 文件）/ db（SQLite + SQLAlchemy）
+# SESSION_BACKEND: json（默认，JSON 文件）/ db（由 DATABASE_URL 决定：SQLite 或 MySQL）
 #
 # 为什么留开关而不是直接切：`app.py` 与 `api.py` 共用这 4 个函数，
 # 切存储是**横切改动**，一旦出问题无法判断是业务逻辑坏了还是存储坏了。

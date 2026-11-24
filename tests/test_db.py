@@ -18,7 +18,15 @@ from db import store
 
 @pytest.fixture()
 def fresh_db(tmp_path, monkeypatch):
-    """每个用例一个全新库文件；用完销毁并清掉模块级引擎缓存。"""
+    """每个用例一个全新库文件；用完销毁并清掉模块级引擎缓存。
+
+    必须显式移除 DATABASE_URL：db._connect_url() 优先读它，而 .env 里
+    现在有一条指向 MySQL 的 DATABASE_URL（阶段 2 迁移写入）。全量测试时
+    某模块 load_dotenv() 把它注入进程环境，若不移除，本 fixture 的临时
+    SQLite 库会被忽略，所有用例共享空的 MySQL 库、互相污染。
+    monkeypatch 会在用例结束后自动还原该变量。
+    """
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("GUOXIAOMI_DB", str(tmp_path / "t.db"))
     db._engine = None
     db._SessionFactory = None
@@ -36,9 +44,17 @@ def test_four_tables_created(fresh_db):
 
 
 def test_indexes_exist(fresh_db):
-    """索引不是装饰：会话详情页的查询就是 `session_id + turn_no`，没索引就是全表扫。"""
-    idx = {i["name"] for i in inspect(fresh_db).get_indexes("messages")}
-    assert "ix_message_session_turn" in idx
+    """索引不是装饰：会话详情页的查询就是 `session_id + turn_no`，没索引就是全表扫。
+
+    唯一约束 `uq_message_turn(session_id, turn_no)` 同时充当这个查询的索引
+    （最左前缀可服务单查 session_id），不再另建冗余的单列/同列序索引。
+    注意两种方言的可见性不同：SQLite 里它是表内约束，只在
+    `get_unique_constraints()` 出现；MySQL 里它是真索引，`get_indexes()` 也能看到。
+    """
+    insp = inspect(fresh_db)
+    idx = {i["name"] for i in insp.get_indexes("messages")}
+    uq = {c["name"] for c in insp.get_unique_constraints("messages")}
+    assert "uq_message_turn" in (idx | uq)
 
 
 def test_foreign_key_pragma_on(fresh_db):

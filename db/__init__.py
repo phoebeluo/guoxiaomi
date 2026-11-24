@@ -35,6 +35,15 @@ def db_path():
 
 
 def _connect_url():
+    """连接串。优先 `DATABASE_URL`（可指 MySQL 等任意方言），否则回落 SQLite。
+
+    双方言的关键在这里：SQLite 走「文件路径 → sqlite:///」，
+    MySQL 走「DATABASE_URL 整串透传」。`os.makedirs` 只对 SQLite 有意义——
+    MySQL 的 URL 里没有文件路径，硬套 dirname 会在 mysql+pymysql:// 这种串上建目录。
+    """
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        return url
     path = db_path()
     if path == ":memory:":
         return "sqlite://"
@@ -45,16 +54,34 @@ def _connect_url():
 def get_engine():
     global _engine, _SessionFactory
     if _engine is None:
-        _engine = create_engine(
-            _connect_url(),
-            future=True,
+        url = _connect_url()
+        # sqlite 与 mysql 需要不同的连接参数，不能写死一套。
+        # check_same_thread 是 sqlite3 专属；pymysql 不认识，传了直接 TypeError。
+        connect_args = {}
+        if url.startswith("sqlite"):
             # Streamlit 与 Flask 可能在不同线程里用同一个引擎，
             # sqlite3 默认禁止跨线程复用连接
-            connect_args={"check_same_thread": False},
-        )
+            connect_args["check_same_thread"] = False
+        else:
+            # MySQL：charset 必须显式指定，否则中文/emoji 报 Incorrect string value
+            connect_args["charset"] = "utf8mb4"
+
+        kwargs = {"future": True, "connect_args": connect_args}
+        # 只有 MySQL 这类「网络连接」才需要防断连：空闲超过服务端 wait_timeout
+        # （默认 8 小时）连接会被悄悄断开，再取出来用就报 "server has gone away"。
+        # SQLite 是文件库，不存在这个问题，加 pool_recycle 反而多余。
+        if not url.startswith("sqlite"):
+            kwargs["pool_pre_ping"] = True
+            kwargs["pool_recycle"] = 3600
+
+        _engine = create_engine(url, **kwargs)
 
         @event.listens_for(_engine, "connect")
         def _set_pragma(dbapi_conn, _rec):
+            # PRAGMA 是 SQLite 专有语法，MySQL 不认识（报 1064）。
+            # 而 MySQL 的 FK 默认就是开的，无需在这里做任何事。
+            if _engine.dialect.name != "sqlite":
+                return
             cur = dbapi_conn.cursor()
             cur.execute("PRAGMA foreign_keys=ON")  # 默认是 OFF，不设等于没建 FK
             cur.execute("PRAGMA journal_mode=WAL")  # 读写不互斥
