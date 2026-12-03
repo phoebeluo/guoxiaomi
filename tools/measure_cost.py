@@ -173,7 +173,7 @@ def probe(cases, system_content, first_id, multi_id, repeats, model=None):
     if not model:
         model = os.environ.get("LLM_MODEL")
     if not model:
-        model = "qwen3.5-plus-2026-02-15"
+        model = "deepseek-flash"
         print(f"⚠️ 未设置 LLM_MODEL，回退到 {model}")
     else:
         env_model = os.environ.get("LLM_MODEL")
@@ -181,9 +181,9 @@ def probe(cases, system_content, first_id, multi_id, repeats, model=None):
             print(f"⚠️ 本次用 --model 覆盖了 .env 的 {env_model} → {model}")
             print("   报告必须标注该模型名（跨模型指标不可比）。")
     client = OpenAI(
-        api_key=os.environ.get("DASHSCOPE_API_KEY"),
-        base_url=os.environ.get("DASHSCOPE_BASE_URL",
-                                "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        api_key=os.environ.get("DEEPSEEK_API_KEY"),
+        base_url=os.environ.get("DEEPSEEK_BASE_URL",
+                                "https://api.deepseek.com"),
     )
 
     by_id = {c["id"]: c for c in cases}

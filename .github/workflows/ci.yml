@@ -28,4 +28,4 @@ jobs:
         run: python tools/run_all.py
         env:
           # 只做离线校验，不调 API；给个占位值避免 .env 缺失导致的读取报错
-          DASHSCOPE_API_KEY: ci-placeholder
+          DEEPSEEK_API_KEY: ci-placeholder

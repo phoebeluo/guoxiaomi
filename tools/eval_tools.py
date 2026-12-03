@@ -313,8 +313,8 @@ def main():
     from dotenv import load_dotenv
     from openai import OpenAI
     load_dotenv(os.path.join(PROJECT, ".env"))
-    client = OpenAI(api_key=os.environ["DASHSCOPE_API_KEY"],
-                    base_url=os.environ.get("DASHSCOPE_BASE_URL"))
+    client = OpenAI(api_key=os.environ["DEEPSEEK_API_KEY"],
+                    base_url=os.environ.get("DEEPSEEK_BASE_URL"))
     # 降级链：报告里记的是**实际回答**的模型（2026-11-02 起），
     # 否则额度耗尽时静默换模型，跨模型不可比的结果会被混在一起
     from agent.llm import resolve as resolve_model

@@ -49,7 +49,7 @@ core.py                 公共层：检索 / 拼 prompt / 调模型 / 会话落�
 api.py                  Flask 接口：/chat · /chat/stream(SSE) · /sessions · /health
 tests/                  pytest：检索契约 + 拒答 + 工具 + 对话循环 + core + HTTP 接口 + 15 个校验回归（127 项）
 tools/                  评测器与 12 个校验器 + 拒答阈值标定
-docs/                   主轨计划 + 逐周过程记录 + 面试问答准备
+docs/                   本地开发笔记（不入库）
 ```
 
 ---
@@ -59,7 +59,7 @@ docs/                   主轨计划 + 逐周过程记录 + 面试问答准备
 ```bat
 :: 1. 环境
 copy .env.example .env
-:: 填入 DASHSCOPE_API_KEY，模型默认 qwen3.7-plus
+:: 填入 DEEPSEEK_API_KEY，模型默认 deepseek-flash（V4.1 Flash）
 
 :: 2. 单元测试（127 项，不调用 API）
 E:/guoxiaomi/.venv/Scripts/python.exe -m pip install -r requirements-dev.txt
@@ -159,4 +159,4 @@ W7 向量 + RRF → W8 拒答 + CI → W9 工具 → W11 工具评测 → W12 �
 
 > W6（BM25 参数）与 W10（MCP）已于 2026-10-29 整周删除，理由见计划 5.3 节。
 
-见 `docs/果小蜜-主轨逐日计划.md`。
+进度记录保留在本地开发笔记中，不随仓库发布。

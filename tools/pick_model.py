@@ -174,13 +174,13 @@ def main():
     from openai import OpenAI
 
     load_dotenv(os.path.join(PROJECT, ".env"))
-    api_key = os.environ.get("DASHSCOPE_API_KEY")
+    api_key = os.environ.get("DEEPSEEK_API_KEY")
     if not api_key:
-        print("❌ 未找到 DASHSCOPE_API_KEY，请检查 .env")
+        print("❌ 未找到 DEEPSEEK_API_KEY，请检查 .env")
         return 2
 
     client = OpenAI(api_key=api_key,
-                    base_url=os.environ.get("DASHSCOPE_BASE_URL"))
+                    base_url=os.environ.get("DEEPSEEK_BASE_URL"))
 
     if args.discover:
         names = list(dict.fromkeys(DISCOVER_CANDIDATES))  # 去重且保序

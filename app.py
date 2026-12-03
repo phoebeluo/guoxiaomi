@@ -199,13 +199,12 @@ for message in st.session_state["messages"]:
     st.chat_message(message["role"]).write(message["content"])
 
 
-# 创建与AI大模型交互的客户或对象
-# 阿里云百炼（DashScope）OpenAI 兼容模式
-# 文档：https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope
+# 创建与 AI 大模型交互的客户端（DeepSeek，OpenAI 兼容模式）
+# 文档：https://api-docs.deepseek.com/
 client = OpenAI(
-    api_key=os.environ.get('DASHSCOPE_API_KEY'),
-    base_url=os.environ.get('DASHSCOPE_BASE_URL',
-                            'https://dashscope.aliyuncs.com/compatible-mode/v1'))
+    api_key=os.environ.get('DEEPSEEK_API_KEY'),
+    base_url=os.environ.get('DEEPSEEK_BASE_URL',
+                            'https://api.deepseek.com'))
 
 # ________________________________________________________________________________________________________
 # 侧边栏
@@ -331,11 +330,10 @@ if prompt:
         + knowledge
     )
     # 模型身份的唯一来源是 .env 的 LLM_MODEL。
-    # 兜底：未配置时回退到 qwen3.5-plus-2026-02-15，但**必须显式告警** ——
+    # 未配置时按 agent/llm.py 的 DeepSeek 降级链探活，但**必须显式告警** ——
     # 静默回退会导致「以为在跑 A、其实在跑 B」，指标全部失效。
     # 降级链：LLM_MODEL → LLM_FALLBACKS → 内置默认（agent/llm.py）。
-    # 2026-11-02 起：额度耗尽不再让整个应用停摆，但**降级会在遥测里留痕**，
-    # 记的是实际回答的模型，不是配置里写的那个。
+    # **降级会在遥测里留痕**，记的是实际回答的模型，不是配置里写的那个。
     model, dropped = resolve_model(client)
     if dropped:
         st.warning(f"⚠️ 模型降级：{'、'.join(dropped)} 不可用，本次使用 {model}")

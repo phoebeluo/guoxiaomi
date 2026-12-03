@@ -173,8 +173,8 @@ def main():
     from agent.tools import TOOL_SCHEMAS
 
     load_dotenv(os.path.join(PROJECT, ".env"))
-    client = OpenAI(api_key=os.environ["DASHSCOPE_API_KEY"],
-                    base_url=os.environ.get("DASHSCOPE_BASE_URL"))
+    client = OpenAI(api_key=os.environ["DEEPSEEK_API_KEY"],
+                    base_url=os.environ.get("DEEPSEEK_BASE_URL"))
     model = args.model or resolve_model(client)[0]
     print(f"模型：{model}　用例：{len(cases)} 条")
 

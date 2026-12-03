@@ -84,8 +84,8 @@ def get_client():
     global _client, _model
     with _model_lock:
         if _client is None:
-            _client = OpenAI(api_key=os.environ["DASHSCOPE_API_KEY"],
-                             base_url=os.environ.get("DASHSCOPE_BASE_URL"))
+            _client = OpenAI(api_key=os.environ["DEEPSEEK_API_KEY"],
+                             base_url=os.environ.get("DEEPSEEK_BASE_URL"))
             _model, _ = resolve_model(_client, verbose=False)
         return _client, _model
 

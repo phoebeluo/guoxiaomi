@@ -652,14 +652,13 @@ def run(cases, modes, out_path):
 
     load_dotenv(os.path.join(PROJECT, ".env"))
     # 模型身份的唯一来源是 .env 的 LLM_MODEL。
-    # 兜底：未配置时回退到 qwen3.7-plus，但**必须显式告警** ——
+    # 未配置时按 agent/llm.py 的 DeepSeek 降级链探活，但**必须显式告警** ——
     # 静默回退会跑出「看起来正常、其实用错模型」的报告（指标管道骗人）。
     client = OpenAI(
-        api_key=os.environ.get("DASHSCOPE_API_KEY"),
-        base_url=os.environ.get("DASHSCOPE_BASE_URL",
-                                "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        api_key=os.environ.get("DEEPSEEK_API_KEY"),
+        base_url=os.environ.get("DEEPSEEK_BASE_URL",
+                                "https://api.deepseek.com"),
     )
-    # 2026-11-02 改：原兜底模型已 403 下线，单值写死 = 一个模型挂则整条评测停摆。
     # 改为降级链（agent/llm.py），报告里的 model 字段一律是**实际**用上的那个。
     from agent.llm import resolve as resolve_model
     model, dropped = resolve_model(client)

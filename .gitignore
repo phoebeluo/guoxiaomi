@@ -21,6 +21,9 @@ data/guoxiaomi.db-shm
 # 参考区：对答案用的完整实现，纳入版本库会污染「独立完成」的证据链
 _reference_20260928/
 
+# docs 目录：本地开发笔记，不入库
+docs/
+
 # 抓取中间产物：只保留清洗后语料（*_clean / fruit_noise），原始 HTML 与日志不入库
 data/raw/corpus/
 data/raw/corpus2/

@@ -1,13 +1,9 @@
-"""模型选择与降级链（2026-11-02 · W11 收尾）。
+"""模型选择与降级链。
 
 ## 为什么需要这个文件
 
-11-02 跑工具评测时，`LLM_MODEL=qwen3.7-plus` 突然全线 403
-（`Free quota exhausted`），整个评测直接停摆——明明账号里还有
-qwen3.8-max / qwen3.6-flash / qwen3-coder-flash 等模型可用。
-
-根因不是模型不通，是**代码把「哪个模型」写死成单值**：
-一个模型不可用 = 整个系统不可用。
+模型不可用（403/429/404）时若单值写死，整个系统会停摆。
+降级链在候选中按顺序探活，第一个可用的接手。
 
 ## 降级链的两个纪律
 
@@ -21,16 +17,9 @@ qwen3.8-max / qwen3.6-flash / qwen3-coder-flash 等模型可用。
 import os
 import threading
 
-# 有日期后缀的版本走付费配额；无后缀的别名走免费额度
-# （2026-11-02 实测：qwen3.6-flash 403，qwen3.6-flash-2026-04-16 正常）
+# OpenAI 兼容接口候选模型
 DEFAULT_FALLBACKS = [
-    "qwen3.8-max-0902",
-    "qwen3.6-flash-2026-04-16",
-    "qwen3-coder-flash",
-    "qwen3.5-27b",
-    "qwen3-vl-plus",
-    "qwen3.7-max-2026-05-17",
-    "qwen-plus-2025-01-25",
+    "deepseek-flash",
 ]
 
 _lock = threading.Lock()
